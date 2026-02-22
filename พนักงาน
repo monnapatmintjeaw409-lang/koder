@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบบันทึกเวลาทำงาน</title>
+    <style>
+        :root { --primary: #007AFF; --success: #34C759; --warning: #FF9500; --bg: #F2F2F7; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); width: 100%; max-width: 400px; box-sizing: border-box; }
+        h2 { text-align: center; color: #1C1C1E; margin-bottom: 25px; }
+        label { display: block; margin-bottom: 5px; color: #8E8E93; font-size: 14px; }
+        input { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #D1D1D6; border-radius: 12px; font-size: 16px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: var(--primary); }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+        button { border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; color: white; transition: 0.2s; }
+        button:active { opacity: 0.7; transform: scale(0.98); }
+        .btn-in { background-color: var(--success); }
+        .btn-out { background-color: var(--primary); }
+        #statusLabel { text-align: center; margin-top: 15px; font-weight: bold; color: var(--primary); display: none; }
+        
+        table { width: 100%; max-width: 400px; margin-top: 25px; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; font-size: 14px; }
+        th, td { padding: 12px; border-bottom: 1px solid #F2F2F7; text-align: left; }
+        th { background: #E5E5EA; color: #8E8E93; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>บจก. ดับเบิ้ล พี การาจบันทึกเวลางาน
+    
+    <label>ชื่อพนักงานช่าง</label>
+    <input type="text" id="empName" placeholder="ระบุชื่อของคุณ">
+
+    <labe>ทะเบียนที่ทำอยู่(ใส่ตอนออกงาน)</label>
+    <input type="" id="taskCount" value="0">
+
+    <div id="statusLabel">กำลังบันทึกข้อมูล...</div>
+
+    <div class="btn-group">
+        <button class="btn-in" onclick="sendData('เข้างาน')">เข้างาน</button>
+        <button class="btn-out" onclick="sendData('ออกงาน')">ออกงาน</button>
+    </div>
+</div>
+
+<table>
+    <thead>
+        <tr><th>สถานะ</th><th>เวลา</th><th>งาน</th></tr>
+    </thead>
+    <tbody id="log"></tbody>
+</table>
+
+<script>
+    // URL ที่คุณได้จาก Google Apps Script
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzqlrCMkcslD13-85OlM5ANakUPXPbGXgTvR8BAgsvUGxK11PTZlHkQu2wANW52MVYhKQ/exec';
+
+    async function sendData(status) {
+        const name = document.getElementById('empName').value;
+        const tasks = document.getElementById('taskCount').value;
+        const label = document.getElementById('statusLabel');
+
+        if (!name) return alert("กรุณาใส่ชื่อพนักงาน!");
+
+        label.style.display = 'block';
+        
+        const payload = {
+            name: name,
+            status: status,
+            tasks: status === 'ออกงาน' ? tasks : 0
+        };
+
+        try {
+            // ใช้โหมด no-cors เพื่อให้ส่งผ่านจาก iPad ได้ง่าย
+            await fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            // อัปเดตตารางในหน้าเว็บ
+            const row = document.getElementById('log').insertRow(0);
+            row.innerHTML = `<td>${status}</td><td>${new Date().toLocaleTimeString()}</td><td>${status === 'ออกงาน' ? tasks : '-'}</td>`;
+            
+            alert("บันทึก " + status + " เรียบร้อย!");
+        } catch (err) {
+            alert("เกิดข้อผิดพลาด: " + err);
+        } finally {
+            label.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
